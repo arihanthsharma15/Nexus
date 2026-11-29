@@ -1,6 +1,9 @@
+
 package com.nexus.backend.controller;
 
-import com.nexus.backend.entity.Ticket;
+import com.nexus.backend.dto.TicketRequest;
+import com.nexus.backend.dto.TicketResponse;
+import com.nexus.backend.dto.TicketUpdateRequest;
 import com.nexus.backend.service.TicketService;
 
 import jakarta.validation.Valid;
@@ -22,29 +25,33 @@ public class TicketController {
 
     // Create a new ticket
     @PostMapping
-    public Ticket createTicket(@Valid @RequestBody Ticket ticket) {
-        return ticketService.createTicket(ticket);
+    public TicketResponse createTicket(
+            @Valid @RequestBody TicketRequest request) {
+
+        return ticketService.createTicket(request);
     }
 
     // Get all tickets
     @GetMapping
-    public List<Ticket> getAllTickets() {
+    public List<TicketResponse> getAllTickets() {
+
         return ticketService.getAllTickets();
     }
 
     // Get ticket by ID
     @GetMapping("/{id}")
-    public Ticket getTicketById(@PathVariable Long id) {
+    public TicketResponse getTicketById(@PathVariable Long id) {
+
         return ticketService.getTicketById(id);
     }
 
     // Update ticket
     @PutMapping("/{id}")
-    public Ticket updateTicket(
+    public TicketResponse updateTicket(
             @PathVariable Long id,
-            @Valid @RequestBody Ticket ticket) {
+            @Valid @RequestBody TicketUpdateRequest request) {
 
-        return ticketService.updateTicket(id, ticket);
+        return ticketService.updateTicket(id, request);
     }
 
     // Delete ticket

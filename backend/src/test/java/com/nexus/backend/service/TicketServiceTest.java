@@ -1,8 +1,12 @@
+
 package com.nexus.backend.service;
 
+import com.nexus.backend.dto.TicketRequest;
+import com.nexus.backend.dto.TicketResponse;
+import com.nexus.backend.dto.TicketUpdateRequest;
 import com.nexus.backend.entity.Ticket;
-import com.nexus.backend.entity.TicketStatus;
 import com.nexus.backend.entity.TicketPriority;
+import com.nexus.backend.entity.TicketStatus;
 import com.nexus.backend.exception.TicketNotFoundException;
 import com.nexus.backend.repository.TicketRepository;
 
@@ -32,20 +36,21 @@ class TicketServiceTest {
     @Test
     void shouldCreateTicketSuccessfully() {
 
-        Ticket ticket = new Ticket();
-        ticket.setTitle("Laptop not working");
-        ticket.setDescription("Laptop is not turning on");
-        ticket.setStatus(TicketStatus.OPEN);
-        ticket.setPriority(TicketPriority.HIGH);
+        TicketRequest request = new TicketRequest();
+        request.setTitle("Laptop not working");
+        request.setDescription("Laptop is not turning on");
+        request.setPriority(TicketPriority.HIGH);
 
-        when(ticketRepository.save(ticket)).thenReturn(ticket);
+        when(ticketRepository.save(any(Ticket.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
 
-        Ticket savedTicket = ticketService.createTicket(ticket);
+        TicketResponse response = ticketService.createTicket(request);
 
-        assertEquals("Laptop not working", savedTicket.getTitle());
-        assertEquals(TicketStatus.OPEN, savedTicket.getStatus());
+        assertEquals("Laptop not working", response.getTitle());
+        assertEquals(TicketPriority.HIGH, response.getPriority());
+        assertEquals(TicketStatus.OPEN, response.getStatus());
 
-        verify(ticketRepository).save(ticket);
+        verify(ticketRepository).save(any(Ticket.class));
     }
 
     // 2. GET ALL TICKETS
@@ -58,11 +63,10 @@ class TicketServiceTest {
         Ticket ticket2 = new Ticket();
         ticket2.setTitle("Network issue");
 
-        List<Ticket> tickets = List.of(ticket1, ticket2);
+        when(ticketRepository.findAll())
+                .thenReturn(List.of(ticket1, ticket2));
 
-        when(ticketRepository.findAll()).thenReturn(tickets);
-
-        List<Ticket> result = ticketService.getAllTickets();
+        List<TicketResponse> result = ticketService.getAllTickets();
 
         assertEquals(2, result.size());
         assertEquals("Laptop issue", result.get(0).getTitle());
@@ -81,9 +85,9 @@ class TicketServiceTest {
         when(ticketRepository.findById(1L))
                 .thenReturn(Optional.of(ticket));
 
-        Ticket result = ticketService.getTicketById(1L);
+        TicketResponse response = ticketService.getTicketById(1L);
 
-        assertEquals("Internet not working", result.getTitle());
+        assertEquals("Internet not working", response.getTitle());
 
         verify(ticketRepository).findById(1L);
     }
@@ -113,11 +117,11 @@ class TicketServiceTest {
         existingTicket.setStatus(TicketStatus.OPEN);
         existingTicket.setPriority(TicketPriority.LOW);
 
-        Ticket updatedTicket = new Ticket();
-        updatedTicket.setTitle("Updated title");
-        updatedTicket.setDescription("Updated description");
-        updatedTicket.setStatus(TicketStatus.IN_PROGRESS);
-        updatedTicket.setPriority(TicketPriority.HIGH);
+        TicketUpdateRequest request = new TicketUpdateRequest();
+        request.setTitle("Updated title");
+        request.setDescription("Updated description");
+        request.setStatus(TicketStatus.IN_PROGRESS);
+        request.setPriority(TicketPriority.HIGH);
 
         when(ticketRepository.findById(1L))
                 .thenReturn(Optional.of(existingTicket));
@@ -125,12 +129,12 @@ class TicketServiceTest {
         when(ticketRepository.save(existingTicket))
                 .thenReturn(existingTicket);
 
-        Ticket result = ticketService.updateTicket(1L, updatedTicket);
+        TicketResponse response = ticketService.updateTicket(1L, request);
 
-        assertEquals("Updated title", result.getTitle());
-        assertEquals("Updated description", result.getDescription());
-        assertEquals(TicketStatus.IN_PROGRESS, result.getStatus());
-        assertEquals(TicketPriority.HIGH, result.getPriority());
+        assertEquals("Updated title", response.getTitle());
+        assertEquals("Updated description", response.getDescription());
+        assertEquals(TicketStatus.IN_PROGRESS, response.getStatus());
+        assertEquals(TicketPriority.HIGH, response.getPriority());
 
         verify(ticketRepository).findById(1L);
         verify(ticketRepository).save(existingTicket);
@@ -140,14 +144,14 @@ class TicketServiceTest {
     @Test
     void shouldThrowExceptionWhenUpdatingNonExistingTicket() {
 
-        Ticket updatedTicket = new Ticket();
+        TicketUpdateRequest request = new TicketUpdateRequest();
 
         when(ticketRepository.findById(999L))
                 .thenReturn(Optional.empty());
 
         assertThrows(
                 TicketNotFoundException.class,
-                () -> ticketService.updateTicket(999L, updatedTicket)
+                () -> ticketService.updateTicket(999L, request)
         );
 
         verify(ticketRepository).findById(999L);

@@ -714,3 +714,38 @@ Implemented the Ticket Comments functionality on `feature/ticket-comments`.
 
 **Note:** Existing Phase 1 roadmap and pending milestones remain unchanged.
 
+
+## 13. Development Update — 29 November 2026
+
+### User Management Feature — Completed
+
+Implemented:
+- User entity and UserRole enum
+- UserRepository with email uniqueness checks
+- UserRequest, UserUpdateRequest and UserResponse DTOs
+- UserService with CRUD operations
+- UserController with REST endpoints
+- UserNotFoundException and EmailAlreadyExistsException
+- BCrypt password hashing
+- Global exception handling for user-related errors
+
+### API Endpoints
+- POST /api/users
+- GET /api/users
+- GET /api/users/{id}
+- PUT /api/users/{id}
+- DELETE /api/users/{id}
+
+### Security
+- Passwords stored as BCrypt hashes
+- Password hashes excluded from API responses
+- New registrations default to CUSTOMER role
+- User endpoints temporarily public for development
+- JWT authentication and RBAC pending
+
+### Testing
+- UserServiceTest: 9 tests passed
+- Complete Maven test suite: 22 tests passed
+- Postman CRUD and negative test cases verified
+- BUILD SUCCESS
+

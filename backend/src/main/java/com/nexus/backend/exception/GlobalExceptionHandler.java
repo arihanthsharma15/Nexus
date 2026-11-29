@@ -13,7 +13,6 @@ import java.util.Map;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    // Handle validation errors
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, String>> handleValidationErrors(
             MethodArgumentNotValidException exception) {
@@ -24,12 +23,9 @@ public class GlobalExceptionHandler {
                 errors.put(error.getField(), error.getDefaultMessage())
         );
 
-        return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
-                .body(errors);
+        return ResponseEntity.badRequest().body(errors);
     }
 
-    // Handle invalid JSON and Enum values
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<Map<String, String>> handleInvalidRequest(
             HttpMessageNotReadableException exception) {
@@ -37,14 +33,11 @@ public class GlobalExceptionHandler {
         Map<String, String> error = new HashMap<>();
 
         error.put("error", "Invalid Request");
-        error.put("message", "Invalid JSON or unsupported field value. Check ticket status and priority.");
+        error.put("message", "Invalid JSON or unsupported field value.");
 
-        return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
-                .body(error);
+        return ResponseEntity.badRequest().body(error);
     }
 
-    // Handle ticket not found
     @ExceptionHandler(TicketNotFoundException.class)
     public ResponseEntity<Map<String, String>> handleTicketNotFound(
             TicketNotFoundException exception) {
@@ -54,12 +47,33 @@ public class GlobalExceptionHandler {
         error.put("error", "Ticket Not Found");
         error.put("message", exception.getMessage());
 
-        return ResponseEntity
-                .status(HttpStatus.NOT_FOUND)
-                .body(error);
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
     }
 
-    // Handle unexpected errors
+    @ExceptionHandler(UserNotFoundException.class)
+    public ResponseEntity<Map<String, String>> handleUserNotFound(
+            UserNotFoundException exception) {
+
+        Map<String, String> error = new HashMap<>();
+
+        error.put("error", "User Not Found");
+        error.put("message", exception.getMessage());
+
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
+    }
+
+    @ExceptionHandler(EmailAlreadyExistsException.class)
+    public ResponseEntity<Map<String, String>> handleDuplicateEmail(
+            EmailAlreadyExistsException exception) {
+
+        Map<String, String> error = new HashMap<>();
+
+        error.put("error", "Email Already Exists");
+        error.put("message", exception.getMessage());
+
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, String>> handleGeneralErrors(
             Exception exception) {

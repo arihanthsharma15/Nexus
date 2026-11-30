@@ -1,0 +1,28 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { ArrowLeft, MessageCircle, Send } from 'lucide-react'
+import { ticketsApi } from '../api/nexus.ts'
+import type { Ticket, TicketComment } from '../types.ts'
+import { getErrorMessage } from '../api/client.ts'
+import { Alert, Loading, PriorityBadge, StatusBadge } from '../components/ui.tsx'
+
+export default function TicketDetailPage() {
+  const {id=''} = useParams()
+  const [ticket,setTicket] = useState<Ticket|null>(null)
+  const [comments,setComments] = useState<TicketComment[]>([])
+  const [text,setText] = useState('')
+  const [loading,setLoading] = useState(true)
+  const [saving,setSaving] = useState(false)
+  const [error,setError] = useState('')
+  const load = async()=>{try{const [t,c]=await Promise.all([ticketsApi.get(id),ticketsApi.comments(id)]);setTicket(t);setComments(c)}catch(e){setError(getErrorMessage(e))}finally{setLoading(false)}}
+  useEffect(()=>{load()},[id])
+  const update = async (patch:Partial<Ticket>)=>{if(!ticket)return;try{const next=await ticketsApi.update(id,{title:ticket.title,description:ticket.description,status:ticket.status,priority:ticket.priority,...patch});setTicket(next)}catch(e){setError(getErrorMessage(e))}}
+  const add = async(e:FormEvent)=>{e.preventDefault();if(!text.trim())return;setSaving(true);setError('');try{await ticketsApi.addComment(id,text.trim());setText('');setComments(await ticketsApi.comments(id))}catch(e){setError(getErrorMessage(e))}finally{setSaving(false)}}
+  if(loading)return <Loading/>
+  if(!ticket)return <><Alert>{error||'Ticket not found.'}</Alert><Link to="/tickets" className="btn-secondary"><ArrowLeft size={15}/> Back to tickets</Link></>
+  return <><Link to="/tickets" className="mb-5 inline-flex items-center gap-2 text-xs font-bold text-slate-500 hover:text-blue-600"><ArrowLeft size={15}/> Back to tickets</Link>{error&&<Alert onClose={()=>setError('')}>{error}</Alert>}
+    <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-start"><div><p className="text-[10px] font-bold uppercase tracking-[.15em] text-blue-600">TKT-{ticket.id}</p><h1 className="mt-2 font-[Manrope] text-2xl font-extrabold text-slate-900">{ticket.title}</h1><p className="mt-2 text-xs text-slate-400">Created {ticket.createdAt?new Date(ticket.createdAt).toLocaleString():'date unavailable'}</p></div><div className="flex flex-wrap gap-2"><PriorityBadge value={ticket.priority}/><StatusBadge value={ticket.status}/></div></div>
+    <div className="grid gap-5 xl:grid-cols-[1.5fr_1fr]"><div className="space-y-5"><section className="panel p-6"><h2 className="mb-3 text-sm font-extrabold">Description</h2><p className="whitespace-pre-wrap text-sm leading-7 text-slate-600">{ticket.description}</p></section><section className="panel p-6"><div className="mb-5 flex items-center gap-2"><MessageCircle size={17} className="text-blue-600"/><h2 className="text-sm font-extrabold">Conversation</h2><span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500">{comments.length}</span></div><div className="space-y-4">{comments.length===0?<p className="py-7 text-center text-xs text-slate-400">No comments yet. Start the conversation.</p>:comments.map((c,i)=><div key={c.id??i} className="flex gap-3"><div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-50 text-[10px] font-bold text-blue-700">{(c.userName||c.authorName||'U').slice(0,1).toUpperCase()}</div><div className="min-w-0 flex-1 rounded-xl bg-slate-50 p-3"><div className="mb-1 flex flex-wrap justify-between gap-2"><b className="text-xs text-slate-700">{c.userName||c.authorName||'Workspace member'}</b><span className="text-[10px] text-slate-400">{c.createdAt?new Date(c.createdAt).toLocaleString():''}</span></div><p className="whitespace-pre-wrap text-xs leading-6 text-slate-600">{c.content||c.comment||c.message||c.text||'Comment'}</p></div></div>)}</div><form onSubmit={add} className="mt-5 border-t border-slate-100 pt-5"><textarea className="field resize-y" rows={3} placeholder="Write a comment..." value={text} onChange={e=>setText(e.target.value)}/><div className="mt-3 flex justify-end"><button disabled={saving||!text.trim()} className="btn-primary text-xs disabled:opacity-50"><Send size={14}/>{saving?'Sending...':'Send comment'}</button></div></form></section></div>
+    <aside className="panel h-fit p-5"><h2 className="mb-5 text-sm font-extrabold">Ticket properties</h2><label className="mb-4 block text-xs font-bold text-slate-500">Status<select className="field mt-2 text-sm" value={ticket.status} onChange={e=>update({status:e.target.value as Ticket['status']})}><option value="OPEN">Open</option><option value="IN_PROGRESS">In progress</option><option value="RESOLVED">Resolved</option><option value="CLOSED">Closed</option></select></label><label className="mb-4 block text-xs font-bold text-slate-500">Priority<select className="field mt-2 text-sm" value={ticket.priority} onChange={e=>update({priority:e.target.value as Ticket['priority']})}><option value="LOW">Low</option><option value="MEDIUM">Medium</option><option value="HIGH">High</option><option value="URGENT">Urgent</option></select></label><div className="mt-6 rounded-xl bg-blue-50 p-4"><p className="text-xs font-bold text-blue-800">Keep it moving</p><p className="mt-1 text-[11px] leading-5 text-blue-700/80">Update the status as your team makes progress. Add comments to keep the conversation in context.</p></div></aside></div>
+  </>
+}

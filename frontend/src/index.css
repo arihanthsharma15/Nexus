@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+:root {
+  font-family: "DM Sans", sans-serif;
+  color: #182230;
+  background: #f6f8fb;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  font-optical-sizing: auto;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; min-height: 100vh; }
+button, input, textarea, select { font: inherit; }
+button { cursor: pointer; }
+::selection { background: #dceafe; color: #174ea6; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: #d5deea; border-radius: 20px; }
+.panel { background: white; border: 1px solid #e8edf4; border-radius: 16px; box-shadow: 0 2px 8px rgba(22, 34, 51, .025); }
+.field { width: 100%; border: 1px solid #dce3ec; border-radius: 10px; padding: 10px 12px; outline: none; background: #fff; color: #182230; transition: .15s; }
+.field:focus { border-color: #6c9df2; box-shadow: 0 0 0 3px rgba(59,130,246,.12); }
+.btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: #2864d7; color: white; border-radius: 10px; padding: 10px 15px; font-weight: 600; transition: .15s; }
+.btn-primary:hover { background: #1e53bb; transform: translateY(-1px); }
+.btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid #dfe6ef; background: white; color: #44536a; border-radius: 10px; padding: 9px 13px; font-weight: 600; transition: .15s; }
+.btn-secondary:hover { background: #f7f9fc; }
+.badge { display: inline-flex; align-items: center; border-radius: 999px; padding: 4px 9px; font-size: 11px; line-height: 1.2; font-weight: 700; white-space: nowrap; }

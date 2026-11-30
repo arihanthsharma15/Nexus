@@ -1,0 +1,31 @@
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
+import { Filter, Plus, Search, SlidersHorizontal } from 'lucide-react'
+import { ticketsApi } from '../api/nexus.ts'
+import type { Ticket } from '../types.ts'
+import { getErrorMessage } from '../api/client.ts'
+import { Alert, Empty, Loading, Modal, PageTitle, PriorityBadge, StatusBadge } from '../components/ui.tsx'
+
+export default function TicketsPage() {
+  const [items,setItems] = useState<Ticket[]>([])
+  const [loading,setLoading] = useState(true)
+  const [error,setError] = useState('')
+  const [query,setQuery] = useState('')
+  const [status,setStatus] = useState('ALL')
+  const [priority,setPriority] = useState('ALL')
+  const [modal,setModal] = useState(false)
+  const [saving,setSaving] = useState(false)
+  const [form,setForm] = useState({title:'',description:'',priority:'MEDIUM'})
+  const load = () => ticketsApi.list().then(setItems).catch(e=>setError(getErrorMessage(e))).finally(()=>setLoading(false))
+  useEffect(()=>{load()},[])
+  const filtered = useMemo(()=>items.filter(t=>(`${t.title} ${t.description} ${t.id}`).toLowerCase().includes(query.toLowerCase())&&(status==='ALL'||t.status===status)&&(priority==='ALL'||t.priority===priority)),[items,query,status,priority])
+  const create = async (e:FormEvent)=>{e.preventDefault();setSaving(true);setError('');try{await ticketsApi.create(form);setModal(false);setForm({title:'',description:'',priority:'MEDIUM'});await load()}catch(err){setError(getErrorMessage(err))}finally{setSaving(false)}}
+  const remove = async (id:number)=>{if(!window.confirm(`Delete ticket #${id}? This cannot be undone.`))return;try{await ticketsApi.remove(id);setItems(v=>v.filter(t=>t.id!==id))}catch(e){setError(getErrorMessage(e))}}
+  if(loading)return <Loading/>
+  return <><PageTitle title="Tickets" subtitle={`${items.length} total support requests in your workspace.`} action={<button onClick={()=>setModal(true)} className="btn-primary"><Plus size={16}/> Create ticket</button>}/>
+    {error&&<Alert onClose={()=>setError('')}>{error}</Alert>}
+    <div className="panel mb-4 p-4"><div className="flex flex-col gap-3 lg:flex-row"><div className="relative flex-1"><Search className="absolute left-3 top-3 text-slate-400" size={16}/><input className="field pl-9" placeholder="Search by title, description or ticket ID..." value={query} onChange={e=>setQuery(e.target.value)}/></div><div className="flex flex-wrap gap-2"><div className="relative"><Filter className="pointer-events-none absolute left-3 top-3 text-slate-400" size={14}/><select className="field min-w-[145px] pl-9 text-sm" value={status} onChange={e=>setStatus(e.target.value)}><option value="ALL">All statuses</option><option value="OPEN">Open</option><option value="IN_PROGRESS">In progress</option><option value="RESOLVED">Resolved</option><option value="CLOSED">Closed</option></select></div><div className="relative"><SlidersHorizontal className="pointer-events-none absolute left-3 top-3 text-slate-400" size={14}/><select className="field min-w-[140px] pl-9 text-sm" value={priority} onChange={e=>setPriority(e.target.value)}><option value="ALL">All priorities</option><option value="URGENT">Urgent</option><option value="HIGH">High</option><option value="MEDIUM">Medium</option><option value="LOW">Low</option></select></div></div></div></div>
+    <div className="panel overflow-hidden"><div className="flex items-center justify-between border-b border-slate-100 px-5 py-4"><div><h3 className="text-sm font-extrabold">All tickets</h3><p className="mt-1 text-xs text-slate-400">Showing {filtered.length} of {items.length} requests</p></div><button onClick={load} className="btn-secondary text-xs">Refresh</button></div>{filtered.length===0?<Empty title="No matching tickets" text="Try changing your search or filters, or create a new ticket."/>:<div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-xs"><thead className="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-400"><tr><th className="px-5 py-3">Ticket</th><th className="px-5 py-3">Priority</th><th className="px-5 py-3">Status</th><th className="px-5 py-3">Created</th><th className="px-5 py-3 text-right">Action</th></tr></thead><tbody className="divide-y divide-slate-100">{filtered.map(t=><tr key={t.id} className="hover:bg-slate-50/70"><td className="px-5 py-4"><Link to={`/tickets/${t.id}`} className="font-bold text-slate-800 hover:text-blue-600">{t.title}</Link><p className="mt-1 line-clamp-1 max-w-lg text-[10px] text-slate-400">TKT-{t.id} · {t.description}</p></td><td className="px-5 py-4"><PriorityBadge value={t.priority}/></td><td className="px-5 py-4"><StatusBadge value={t.status}/></td><td className="px-5 py-4 text-slate-400">{t.createdAt?new Date(t.createdAt).toLocaleDateString():'—'}</td><td className="px-5 py-4 text-right"><Link to={`/tickets/${t.id}`} className="font-bold text-blue-600">Open →</Link><button onClick={()=>remove(t.id)} className="ml-4 text-slate-400 hover:text-rose-600">Delete</button></td></tr>)}</tbody></table></div>}</div>
+    {modal&&<Modal title="Create a support ticket" onClose={()=>setModal(false)}><form onSubmit={create} className="space-y-4"><label className="block text-xs font-bold text-slate-600">Title<input required className="field mt-2" value={form.title} onChange={e=>setForm({...form,title:e.target.value})} placeholder="Briefly describe the issue"/></label><label className="block text-xs font-bold text-slate-600">Description<textarea required rows={4} className="field mt-2 resize-y" value={form.description} onChange={e=>setForm({...form,description:e.target.value})} placeholder="Add details that will help the support team..."/></label><label className="block text-xs font-bold text-slate-600">Priority<select className="field mt-2" value={form.priority} onChange={e=>setForm({...form,priority:e.target.value})}><option>LOW</option><option>MEDIUM</option><option>HIGH</option><option>URGENT</option></select></label><div className="flex justify-end gap-2 pt-2"><button type="button" onClick={()=>setModal(false)} className="btn-secondary">Cancel</button><button disabled={saving} className="btn-primary">{saving?'Creating...':'Create ticket'}</button></div></form></Modal>}
+  </>
+}
